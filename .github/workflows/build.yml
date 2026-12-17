@@ -1,5 +1,5 @@
 name: build
-# v3: stronger presets, ±15dB EQ, bass/virt coupled
+# v3.1: rebuild latest main
 
 on:
   push:
