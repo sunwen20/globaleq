@@ -58,6 +58,9 @@ public class MainActivity extends Activity {
         PRESETS.add(new Preset("低音", new float[]{8, 7, 5, 2, 0, 0, 0, 0, 0, 0}, 600, 0));
         PRESETS.add(new Preset("高音", new float[]{0, 0, 0, 0, 0, 1, 3, 5, 7, 8}, 0, 150));
         PRESETS.add(new Preset("影院", new float[]{2, 1, 0, 0, 0, 0, 1, 2, 3, 4}, 300, 500));
+        PRESETS.add(new Preset("青年活力", new float[]{4, 5, 4, 2, 1, 0, 1, 2, 2, 3}, 300, 200));
+        PRESETS.add(new Preset("均衡耐听", new float[]{2, 3, 2, 1, 0, 1, 2, 2, 1, 0}, 150, 100));
+        PRESETS.add(new Preset("成熟清晰", new float[]{2, 2, 1, 0, 0, 1, 3, 3, 2, 1}, 100, 100));
     }
 
     // EQ 滑条：0 进度 = -15 dB，150 = 0，300 = +15 dB（每格 0.1 dB）

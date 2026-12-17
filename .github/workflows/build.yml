@@ -1,5 +1,5 @@
 name: build
-# v3.1: rebuild latest main
+# v3.2: age-group presets
 
 on:
   push:
