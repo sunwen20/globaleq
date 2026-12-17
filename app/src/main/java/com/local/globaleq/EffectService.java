@@ -129,7 +129,6 @@ public class EffectService extends Service {
         float[] g = loadGains();
         if (eq != null) {
             try {
-                eq.setEnabled(true);
                 short[] range = eq.getBandLevelRange();
                 short n = eq.getNumberOfBands();
                 for (short i = 0; i < n; i++) {
@@ -140,18 +139,19 @@ public class EffectService extends Service {
                     if (lvl < range[0]) lvl = range[0];
                     eq.setBandLevel(i, (short) lvl);
                 }
+                eq.setEnabled(true);
             } catch (Throwable t) { Log.w(TAG, "apply eq", t); }
         }
         if (bass != null) {
             try {
-                bass.setEnabled(true);
                 bass.setStrength((short) sp.getInt("bass", 0));
+                bass.setEnabled(true);
             } catch (Throwable t) { Log.w(TAG, "apply bass", t); }
         }
         if (virt != null) {
             try {
-                virt.setEnabled(true);
                 virt.setStrength((short) sp.getInt("virt", 0));
+                virt.setEnabled(true);
             } catch (Throwable t) { Log.w(TAG, "apply virt", t); }
         }
     }
