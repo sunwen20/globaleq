@@ -1,4 +1,5 @@
 name: build
+# v3: preset grid + status chip
 
 on:
   push:
