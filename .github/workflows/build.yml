@@ -1,5 +1,5 @@
 name: build
-# v3: preset grid + status chip
+# v4: trigger after MainActivity fix
 
 on:
   push:

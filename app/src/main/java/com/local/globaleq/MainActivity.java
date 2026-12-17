@@ -19,7 +19,9 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public class MainActivity extends Activity {
@@ -74,11 +76,18 @@ public class MainActivity extends Activity {
 
     private void refreshStatus() {
         if (statusChip == null) return;
-        boolean ok = EffectService.controlOk;
-        statusChip.setText(EffectService.statusMsg);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.RECTANGLE);
         g.setCornerRadius(dp(14));
+        if (!enabled) {
+            statusChip.setText("已关闭");
+            g.setColor(0x22888888);
+            statusChip.setBackground(g);
+            statusChip.setTextColor(0xFF9AA5B8);
+            return;
+        }
+        boolean ok = EffectService.controlOk;
+        statusChip.setText(ok ? EffectService.statusMsg : "本设备未授权挂总线，效果可能只对部分音源生效");
         g.setColor(ok ? 0x222E7D5B : 0x338A6A1E);
         statusChip.setBackground(g);
         statusChip.setTextColor(ok ? 0xFF57E6A8 : 0xFFE6C46A);
@@ -129,6 +138,7 @@ public class MainActivity extends Activity {
                 EffectService s = EffectService.inst;
                 if (s != null) s.rebuild();
                 else EffectService.start(MainActivity.this);
+                refreshStatus();
             }
         });
         root.addView(sw);
@@ -144,25 +154,41 @@ public class MainActivity extends Activity {
         presetLabel.setLayoutParams(plp);
         root.addView(presetLabel);
 
-        LinearLayout presets = new LinearLayout(this);
-        presets.setOrientation(LinearLayout.HORIZONTAL);
-        presets.setPadding(0, dp(6), 0, 0);
-        for (Map.Entry<String, float[]> e : PRESETS.entrySet()) {
-            Button btn = new Button(this);
-            btn.setText(e.getKey());
-            btn.setTextSize(13);
-            btn.setTextColor(Color.WHITE);
-            GradientDrawable bd = new GradientDrawable();
-            bd.setCornerRadius(dp(14));
-            bd.setColor(0x22FFFFFF);
-            btn.setBackground(bd);
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-            bp.rightMargin = dp(8);
-            btn.setLayoutParams(bp);
-            btn.setOnClickListener(v -> applyPreset(e.getValue(), e.getKey()));
-            presets.addView(btn);
+        List<Map.Entry<String, float[]>> presetList = new ArrayList<>(PRESETS.entrySet());
+        LinearLayout presetWrap = new LinearLayout(this);
+        presetWrap.setOrientation(LinearLayout.VERTICAL);
+        presetWrap.setPadding(0, dp(6), 0, 0);
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 3; c++) {
+                int idx = r * 3 + c;
+                if (idx >= presetList.size()) break;
+                Map.Entry<String, float[]> e = presetList.get(idx);
+                Button btn = new Button(this);
+                btn.setText(e.getKey());
+                btn.setSingleLine(true);
+                btn.setTextSize(13);
+                btn.setTextColor(Color.WHITE);
+                btn.setPadding(dp(6), dp(8), dp(6), dp(8));
+                GradientDrawable bd = new GradientDrawable();
+                bd.setCornerRadius(dp(14));
+                bd.setColor(0x22FFFFFF);
+                btn.setBackground(bd);
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+                bp.rightMargin = dp(8);
+                if (c == 2) bp.rightMargin = 0;
+                btn.setLayoutParams(bp);
+                btn.setOnClickListener(v -> applyPreset(e.getValue(), e.getKey()));
+                row.addView(btn);
+            }
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = dp(8);
+            row.setLayoutParams(rlp);
+            presetWrap.addView(row);
         }
-        root.addView(presets);
+        root.addView(presetWrap);
 
         // 滚动区：EQ + 效果
         ScrollView sv = new ScrollView(this);
