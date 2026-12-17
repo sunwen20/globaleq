@@ -1,5 +1,5 @@
 name: build
-# v4: trigger after MainActivity fix
+# v3: stronger presets, ±15dB EQ, bass/virt coupled
 
 on:
   push:
