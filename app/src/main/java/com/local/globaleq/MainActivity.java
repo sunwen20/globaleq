@@ -20,9 +20,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 public class MainActivity extends Activity {
 
@@ -38,19 +36,33 @@ public class MainActivity extends Activity {
     private SeekBar bassBar, virtBar;
     private TextView bassVal, virtVal;
     private TextView statusChip;
-    private TextView presetLabel;
     private final Handler H = new Handler(Looper.getMainLooper());
 
-    private static final Map<String, float[]> PRESETS = new LinkedHashMap<>();
-
-    static {
-        PRESETS.put("平直", new float[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
-        PRESETS.put("流行", new float[]{-1, 0, 1, 2, 3, 3, 2, 1, 0, -1});
-        PRESETS.put("人声", new float[]{-2, -1, 0, 1, 2, 3, 3, 2, 1, 0});
-        PRESETS.put("摇滚", new float[]{3, 2, 1, 0, -1, 0, 1, 2, 3, 2});
-        PRESETS.put("低音", new float[]{5, 4, 3, 1, 0, 0, 0, 0, 0, 0});
-        PRESETS.put("高音", new float[]{0, 0, 0, 0, 0, 1, 2, 3, 4, 5});
+    /** 单个预设：EQ 曲线（dB，10 段）+ 低音增强 + 空间环绕强度。 */
+    private static class Preset {
+        final String name;
+        final float[] g;
+        final int bass;
+        final int virt;
+        Preset(String n, float[] g, int b, int v) {
+            this.name = n; this.g = g; this.bass = b; this.virt = v;
+        }
     }
+
+    private static final List<Preset> PRESETS = new ArrayList<>();
+    static {
+        PRESETS.add(new Preset("平直", new float[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0));
+        PRESETS.add(new Preset("流行", new float[]{-2, 0, 2, 3, 4, 4, 3, 2, 0, -2}, 200, 150));
+        PRESETS.add(new Preset("人声", new float[]{-3, -1, 1, 2, 3, 4, 4, 3, 1, 0}, 100, 200));
+        PRESETS.add(new Preset("摇滚", new float[]{5, 4, 2, 0, -1, 0, 2, 4, 5, 3}, 350, 100));
+        PRESETS.add(new Preset("低音", new float[]{8, 7, 5, 2, 0, 0, 0, 0, 0, 0}, 600, 0));
+        PRESETS.add(new Preset("高音", new float[]{0, 0, 0, 0, 0, 1, 3, 5, 7, 8}, 0, 150));
+        PRESETS.add(new Preset("影院", new float[]{2, 1, 0, 0, 0, 0, 1, 2, 3, 4}, 300, 500));
+    }
+
+    // EQ 滑条：0 进度 = -15 dB，150 = 0，300 = +15 dB（每格 0.1 dB）
+    private static final int EQ_MAX = 300;
+    private static final int EQ_MID = 150;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -144,7 +156,7 @@ public class MainActivity extends Activity {
         root.addView(sw);
 
         // 预设
-        presetLabel = new TextView(this);
+        TextView presetLabel = new TextView(this);
         presetLabel.setText("预设");
         presetLabel.setTextColor(0xFF9FB0D0);
         presetLabel.setTextSize(13);
@@ -154,19 +166,19 @@ public class MainActivity extends Activity {
         presetLabel.setLayoutParams(plp);
         root.addView(presetLabel);
 
-        List<Map.Entry<String, float[]>> presetList = new ArrayList<>(PRESETS.entrySet());
         LinearLayout presetWrap = new LinearLayout(this);
         presetWrap.setOrientation(LinearLayout.VERTICAL);
         presetWrap.setPadding(0, dp(6), 0, 0);
-        for (int r = 0; r < 2; r++) {
+        int rows = (int) Math.ceil(PRESETS.size() / 3.0);
+        for (int r = 0; r < rows; r++) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 3; c++) {
                 int idx = r * 3 + c;
-                if (idx >= presetList.size()) break;
-                Map.Entry<String, float[]> e = presetList.get(idx);
+                if (idx >= PRESETS.size()) break;
+                Preset p = PRESETS.get(idx);
                 Button btn = new Button(this);
-                btn.setText(e.getKey());
+                btn.setText(p.name);
                 btn.setSingleLine(true);
                 btn.setTextSize(13);
                 btn.setTextColor(Color.WHITE);
@@ -179,7 +191,7 @@ public class MainActivity extends Activity {
                 bp.rightMargin = dp(8);
                 if (c == 2) bp.rightMargin = 0;
                 btn.setLayoutParams(bp);
-                btn.setOnClickListener(v -> applyPreset(e.getValue(), e.getKey()));
+                btn.setOnClickListener(v -> applyPreset(p));
                 row.addView(btn);
             }
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
@@ -245,15 +257,15 @@ public class MainActivity extends Activity {
         r.addView(label);
 
         SeekBar bar = new SeekBar(this);
-        bar.setMax(240);
-        bar.setProgress((int) (120 + gains[i] * 10));
+        bar.setMax(EQ_MAX);
+        bar.setProgress((int) (EQ_MID + gains[i] * 10));
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(40), 1f);
         bar.setLayoutParams(bp);
         final int idx = i;
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar s, int pr, boolean fromUser) {
-                gains[idx] = (pr - 120) / 10f;
+                gains[idx] = (pr - EQ_MID) / 10f;
                 if (eqVals[idx] != null) eqVals[idx].setText(fmtDb(gains[idx]));
                 EffectService.saveGains(sp, gains);
                 EffectService srv = EffectService.inst;
@@ -302,7 +314,7 @@ public class MainActivity extends Activity {
         val.setTextSize(13);
         val.setWidth(dp(70));
         val.setGravity(Gravity.END);
-        if (bassRow) bassVal = val; else virtVal = val;
+        if (bassRow) { bassVal = val; bassBar = bar; } else { virtVal = val; virtBar = bar; }
 
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -322,12 +334,20 @@ public class MainActivity extends Activity {
         return r;
     }
 
-    private void applyPreset(float[] pr, String name) {
+    private void applyPreset(Preset p) {
         for (int i = 0; i < 10; i++) {
-            gains[i] = pr[i];
-            if (eqBars[i] != null) eqBars[i].setProgress((int) (120 + pr[i] * 10));
-            if (eqVals[i] != null) eqVals[i].setText(fmtDb(pr[i]));
+            gains[i] = p.g[i];
+            if (eqBars[i] != null) eqBars[i].setProgress((int) (EQ_MID + p.g[i] * 10));
+            if (eqVals[i] != null) eqVals[i].setText(fmtDb(p.g[i]));
         }
+        bass = p.bass;
+        virt = p.virt;
+        if (bassBar != null) bassBar.setProgress(p.bass);
+        if (bassVal != null) bassVal.setText(String.valueOf(p.bass));
+        if (virtBar != null) virtBar.setProgress(p.virt);
+        if (virtVal != null) virtVal.setText(String.valueOf(p.virt));
+        sp.edit().putInt("bass", p.bass).putInt("virt", p.virt).apply();
+
         EffectService.saveGains(sp, gains);
         EffectService srv = EffectService.inst;
         if (srv != null) srv.applyAll();
