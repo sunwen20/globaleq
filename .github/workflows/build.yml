@@ -1,5 +1,5 @@
 name: build
-# v3.2: age-group presets
+# v3.3: 预设按钮等宽占位
 
 on:
   push:

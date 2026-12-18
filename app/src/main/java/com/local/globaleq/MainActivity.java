@@ -178,7 +178,16 @@ public class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 3; c++) {
                 int idx = r * 3 + c;
-                if (idx >= PRESETS.size()) break;
+                if (idx >= PRESETS.size()) {
+                    // 空位用透明占位，保证同一行按钮等宽
+                    View pad = new View(this);
+                    LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+                    pp.rightMargin = dp(8);
+                    if (c == 2) pp.rightMargin = 0;
+                    pad.setLayoutParams(pp);
+                    row.addView(pad);
+                    continue;
+                }
                 Preset p = PRESETS.get(idx);
                 Button btn = new Button(this);
                 btn.setText(p.name);
